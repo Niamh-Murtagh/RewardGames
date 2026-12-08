@@ -90,8 +90,10 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding-bottom:24px}
     <h2>P&amp;C Connections</h2>
     <p class="sub">Make four groups of four. Four mistakes and you’re out.</p>
     <div id="cgrid"></div>
+    <div id="ctime" class="tm"></div>
     <div id="lives"></div>
     <div id="cmsg" style="text-align:center;font-weight:700;min-height:26px;margin-top:8px"></div>
+    <div id="csave"></div>
     <div class="row">
       <button class="btn" id="cshuf">Shuffle</button>
       <button class="btn" id="cdes">Deselect all</button>
@@ -104,9 +106,11 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding-bottom:24px}
     <p class="sub">A 5×5 crossword. Tap a square, then type.</p>
     <div id="cw"></div>
     <input id="cin" autocomplete="off" autocapitalize="characters" aria-label="Crossword input">
+    <div id="xtime" class="tm"></div>
     <div id="bar"></div>
     <div class="cl"><div><h3>Across</h3><div id="ca"></div></div><div><h3>Down</h3><div id="cd"></div></div></div>
     <div id="xmsg" style="text-align:center;font-weight:700;min-height:26px;margin-top:10px"></div>
+    <div id="xsave"></div>
     <div class="row"><button class="btn" id="xchk">Check</button><button class="btn" id="xrev">Reveal</button><button class="btn" id="xclr">Clear</button></div>
   </section>
   <section id="obs" hidden>
@@ -124,7 +128,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding-bottom:24px}
   <section id="lb" hidden>
     <h2>Scores</h2>
     <p class="sub">Tap a name to see their answers.</p>
-    <div class="row" style="margin:0 0 10px"><button class="btn pri" data-g="obscure">Obscure</button><button class="btn" data-g="wordle">Wordle today</button></div>
+    <div class="row" style="margin:0 0 10px"><button class="btn pri" data-g="obscure">Obscure</button><button class="btn" data-g="wordle">Wordle today</button><button class="btn" data-g="connections">Connections</button><button class="btn" data-g="mini">Mini</button></div>
     <div class="row" id="lbper" style="margin:0 0 12px"><button class="btn pri" data-p="week">This week</button><button class="btn" data-p="all">All time</button></div>
     <div id="lbbox"></div>
     <p class="sub" id="lbnote" style="margin-top:14px"></p>
@@ -143,7 +147,8 @@ nav{overflow-x:auto}nav button{padding:10px 8px;font-size:15px;white-space:nowra
 .oi.miss{opacity:.55}
 .sv{display:flex;gap:8px;margin-top:12px}
 .sv input{flex:1;min-width:0;font:inherit;padding:10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
-#wsave,#osave{text-align:center;font-weight:700;margin-top:10px}
+#wsave,#osave,#csave,#xsave{text-align:center;font-weight:700;margin-top:10px}
+.tm{text-align:center;color:var(--mut);font-weight:700;min-height:22px;margin-top:8px}
 .lbr{background:var(--card);border-radius:8px;margin-top:6px;padding:10px 12px}
 .lbr summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;font-weight:600}
 .lbr p{margin:6px 0 0;font-size:13px;color:var(--mut)}
@@ -152,7 +157,7 @@ nav{overflow-x:auto}nav button{padding:10px 8px;font-size:15px;white-space:nowra
 
 <script>
 /* ===== LEADERBOARD: paste your Firebase Realtime Database URL between the quotes ===== */
-const BACKEND={url:"https://games-17d99-default-rtdb.europe-west1.firebasedatabase.app/"};
+const BACKEND={url:"https://games-17d99-default-rtdb.europe-west1.firebasedatabase.app"};
 
 /* ================= CONTENT: edit me ================= */
 const WORDLE_WORDS=["BONUS","GRADE","STAFF","AUDIT","LEAVE","TRAIN","UNION","QUOTA","MERIT","SHIFT","RAISE","LEVEL","RANGE","COACH","STORE","TILLS","PAYER","ROLES","TEAMS","HIRED","GOALS","EQUAL","BENCH","LEADS","TALLY"];
@@ -178,6 +183,13 @@ let store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set
 const pad=n=>String(n).padStart(2,"0");
 const dayStr=(d=new Date())=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 function weekKey(){const x=new Date();x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return dayStr(x)}
+const fmt=s=>Math.floor(s/60)+":"+pad(s%60);
+function mkTimer(el){
+  let t0=0,iv=0;const show=()=>{el.textContent="Time: "+fmt(Math.round((Date.now()-t0)/1000))};
+  return{start(){if(t0)return;t0=Date.now();iv=setInterval(show,1000);show()},
+    stop(){clearInterval(iv);const s=Math.max(1,Math.round((Date.now()-t0)/1000));el.textContent="Time: "+fmt(s);return Math.min(s,1999)},
+    reset(){clearInterval(iv);t0=0;el.textContent=""}};
+}
 const dbUrl=g=>BACKEND.url.replace(/\/$/,"")+"/scores/"+g+".json";
 async function saveScore(game,rec){
   rec={...rec,ts:Date.now(),week:weekKey()};
@@ -209,16 +221,19 @@ async function lbLoad(){
   if(!rows){box.textContent="Couldn’t load the leaderboard right now.";return}
   rows=rows.filter(r=>r&&typeof r.name==="string"&&typeof r.score==="number");
   if(lbGame==="wordle")rows=rows.filter(r=>r.day===dayStr());else if(lbPer==="week")rows=rows.filter(r=>r.week===weekKey());
-  rows.sort((a,b)=>(lbGame==="wordle"?a.score-b.score:b.score-a.score)||a.ts-b.ts);
+  const asc=lbGame!=="obscure";
+  rows.sort((a,b)=>(asc?a.score-b.score:b.score-a.score)||a.ts-b.ts);
+  const seen=new Set();rows=rows.filter(r=>{const k=r.name.trim().toLowerCase();if(seen.has(k))return false;seen.add(k);return true});
   box.innerHTML="";
   if(!rows.length){box.textContent="No scores yet. Be the first!";return}
   rows.slice(0,20).forEach((r,i)=>{
     const d=document.createElement("details");d.className="lbr";
     const s=document.createElement("summary"),n=document.createElement("span"),p=document.createElement("b");
-    n.textContent=(i+1)+". "+r.name.slice(0,20);p.textContent=lbGame==="wordle"?(r.score>6?"X/6":r.score+"/6"):r.score+" pts";
+    n.textContent=(i+1)+". "+r.name.slice(0,20);p.textContent=lbGame==="wordle"?(r.score>6?"X/6":r.score+"/6"):asc?fmt(r.score):r.score+" pts";
     s.append(n,p);d.appendChild(s);
     if(Array.isArray(r.rounds))r.rounds.slice(0,3).forEach(x=>{const q=document.createElement("p");
       q.textContent=String(x.q).slice(0,60)+" ("+x.pts+" pts): "+((Array.isArray(x.found)?x.found.slice(0,30).join(", "):"")||"nothing");d.appendChild(q)});
+    if(typeof r.miss==="number"){const q=document.createElement("p");q.textContent="Mistakes: "+r.miss;d.appendChild(q)}
     box.appendChild(d)});
 }
 document.querySelectorAll("#lb [data-g]").forEach(b=>b.onclick=()=>{lbGame=b.dataset.g;document.querySelectorAll("#lb [data-g]").forEach(x=>x.classList.toggle("pri",x===b));lbLoad()});
@@ -281,25 +296,28 @@ wStart(dailyWord(),true);
 
 /* ---------- Connections ---------- */
 let cWords,cSel,cSolved,cLives,cDone;
+const cTm=mkTimer($("#ctime"));
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function cStart(){cWords=shuffle(CONNECTIONS.flatMap(g=>g.words));cSel=new Set();cSolved=[];cLives=4;cDone=false;$("#cmsg").textContent="";cDraw()}
+function cStart(){cTm.reset();$("#csave").innerHTML="";cWords=shuffle(CONNECTIONS.flatMap(g=>g.words));cSel=new Set();cSolved=[];cLives=4;cDone=false;$("#cmsg").textContent="";cDraw()}
 function cDraw(){
   const g=$("#cgrid");g.innerHTML="";
   cSolved.forEach(i=>{const d=document.createElement("div");d.className="grp g"+i;
     d.innerHTML="<b></b><span></span>";d.firstChild.textContent=CONNECTIONS[i].name;d.lastChild.textContent=CONNECTIONS[i].words.join(", ");g.appendChild(d)});
   cWords.filter(w=>!cSolved.some(i=>CONNECTIONS[i].words.includes(w))).forEach(w=>{
     const b=document.createElement("button");b.className="cw";b.textContent=w;b.setAttribute("aria-pressed",cSel.has(w));
-    b.onclick=()=>{if(cDone)return;if(cSel.has(w))cSel.delete(w);else if(cSel.size<4)cSel.add(w);cDraw()};g.appendChild(b)});
+    b.onclick=()=>{if(cDone)return;cTm.start();if(cSel.has(w))cSel.delete(w);else if(cSel.size<4)cSel.add(w);cDraw()};g.appendChild(b)});
+  $("#csub").textContent=cDone?"Play again":"Submit";
   $("#lives").innerHTML="Mistakes left: "+[0,1,2,3].map(i=>'<span class="dot'+(i<cLives?"":" x")+'"></span>').join("");
 }
 $("#csub").onclick=()=>{
-  if(cDone||cSel.size!==4)return;
+  if(cDone){cStart();return}if(cSel.size!==4)return;
   const sel=[...cSel];let best=0,hit=-1;
   CONNECTIONS.forEach((g,i)=>{if(cSolved.includes(i))return;const n=sel.filter(w=>g.words.includes(w)).length;if(n>best)best=n;if(n===4)hit=i});
   if(hit>=0){cSolved.push(hit);cSel=new Set();$("#cmsg").textContent="";
-    if(cSolved.length===4){cDone=true;$("#cmsg").textContent="Perfect. All four groups found!"}}
+    if(cSolved.length===4){cDone=true;const t=cTm.stop(),miss=4-cLives;$("#cmsg").textContent="Solved in "+fmt(t)+(miss?" with "+miss+" mistake"+(miss>1?"s":""):", no mistakes!");
+      saveBox($("#csave"),name=>saveScore("connections",{name,score:t,miss}))}}
   else{cLives--;$("#cmsg").textContent=best===3?"One away…":"Not a group";
-    if(cLives===0){cDone=true;CONNECTIONS.forEach((g,i)=>{if(!cSolved.includes(i))cSolved.push(i)});cSel=new Set();$("#cmsg").textContent="Out of mistakes. Here are the answers."}}
+    if(cLives===0){cDone=true;cTm.stop();CONNECTIONS.forEach((g,i)=>{if(!cSolved.includes(i))cSolved.push(i)});cSel=new Set();$("#cmsg").textContent="Out of mistakes. Here are the answers."}}
   cDraw();
 };
 $("#cshuf").onclick=()=>{shuffle(cWords);cDraw()};
@@ -308,9 +326,11 @@ cStart();
 
 /* ---------- Mini crossword ---------- */
 const N=5,SOL=CROSSWORD.grid;
-let xv,xr=0,xc=0,xdir="A",xnum={},xcells=[];
+let xv,xr=0,xc=0,xdir="A",xnum={},xcells=[],xDone=false,xRev=false;
+const xTm=mkTimer($("#xtime"));
 function isB(r,c){return SOL[r][c]==="#"}
 function xInit(){
+  xTm.reset();xDone=false;xRev=false;$("#xsave").innerHTML="";
   xv=SOL.map(r=>[...r].map(()=>""));let n=0;xnum={};
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(isB(r,c))continue;
     const a=(c===0||isB(r,c-1))&&c<N-1&&!isB(r,c+1),d=(r===0||isB(r-1,c))&&r<N-1&&!isB(r+1,c);
@@ -357,17 +377,20 @@ $("#cin").addEventListener("keydown",e=>{
 });
 $("#cin").addEventListener("input",e=>{
   const ch=(e.target.value.slice(-1)||"").toUpperCase();e.target.value="";
-  if(/^[A-Z]$/.test(ch)){xv[xr][xc]=ch;xStep(xdir,false);xDraw();xCheckWin()}
+  if(xDone)return;
+  if(/^[A-Z]$/.test(ch)){xTm.start();xv[xr][xc]=ch;xStep(xdir,false);xDraw();xCheckWin()}
 });
 function xCheckWin(){
-  if(SOL.every((row,r)=>[...row].every((ch,c)=>ch==="#"||xv[r][c]===ch)))$("#xmsg").textContent="Solved! Nice one."
+  if(xDone||!SOL.every((row,r)=>[...row].every((ch,c)=>ch==="#"||xv[r][c]===ch)))return;
+  xDone=true;const t=xTm.stop();$("#xmsg").textContent="Solved in "+fmt(t)+"!";
+  saveBox($("#xsave"),name=>saveScore("mini",{name,score:t}));
 }
 $("#xchk").onclick=()=>{
   let wrong=0;for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(isB(r,c))continue;
     const bad=xv[r][c]&&xv[r][c]!==SOL[r][c];if(bad)wrong++;xcells[r][c].classList.toggle("bad",!!bad)}
   $("#xmsg").textContent=wrong?wrong+" square"+(wrong>1?"s are":" is")+" wrong":"So far so good";
 };
-$("#xrev").onclick=()=>{xv=SOL.map(r=>[...r].map(c=>c==="#"?"":c));xDraw();$("#xmsg").textContent="Answers revealed"};
+$("#xrev").onclick=()=>{xv=SOL.map(r=>[...r].map(c=>c==="#"?"":c));xDraw();xRev=true;xDone=true;xTm.stop();$("#xmsg").textContent="Answers revealed, so no time score"};
 $("#xclr").onclick=()=>xInit();
 xInit();
 
