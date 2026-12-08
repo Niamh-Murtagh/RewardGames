@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reward Games</title>
+<style>
+:root{--bg:#fbfbf9;--fg:#14202b;--mut:#5f6b76;--line:#d2d8de;--card:#eaf0f4;--brand:#0daae4;--brandd:#07688f;--ok:#2f9e6b;--pr:#f2b632;--ab:#6b7782;--key:#dfe5ea}
+@media(prefers-color-scheme:dark){:root{--bg:#10171d;--fg:#eef2f5;--mut:#9aa7b2;--line:#34424e;--card:#1c2831;--brandd:#5fcdf2;--ab:#3a4650;--key:#4a5865}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 "Trebuchet MS","Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+header{border-bottom:3px solid var(--brand);padding:14px 16px 0;text-align:center}
+h1{margin:0;font:700 clamp(28px,7vw,40px)/1 Georgia,"Times New Roman",serif;letter-spacing:-.5px}
+header p{margin:4px 0 10px;color:var(--mut);font-size:14px}
+nav{display:flex;justify-content:center;gap:4px}
+nav button{font:inherit;font-weight:600;border:0;background:none;color:var(--mut);padding:10px 16px;cursor:pointer;border-bottom:4px solid transparent;margin-bottom:-3px}
+nav button[aria-selected=true]{color:var(--fg);border-color:var(--fg)}
+main{max-width:520px;margin:0 auto;padding:18px 14px 40px}
+section[hidden]{display:none}
+h2{font:700 22px Georgia,serif;margin:0 0 2px;text-align:center}
+.sub{text-align:center;color:var(--mut);font-size:14px;margin:0 0 14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.btn{font:inherit;font-weight:600;padding:9px 18px;border-radius:999px;border:1.5px solid var(--fg);background:transparent;color:var(--fg);cursor:pointer}
+.btn.pri{background:var(--fg);color:var(--bg)}
+.row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+#msg{min-height:26px;text-align:center;font-weight:700;margin:8px 0}
+/* Wordle */
+#board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;width:min(300px,80vw);margin:0 auto}
+.wr{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.t{aspect-ratio:1;border:2px solid var(--line);display:grid;place-items:center;font:700 clamp(22px,7vw,30px) Georgia,serif}
+.t.f{border-color:var(--mut)}
+.t.ok,.k.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.t.pr,.k.pr{background:var(--pr);border-color:var(--pr);color:#14202b}
+.t.ab,.k.ab{background:var(--ab);border-color:var(--ab);color:#fff}
+#kb{margin-top:16px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.kr{display:flex;gap:5px}
+.k{font:inherit;font-weight:700;font-size:14px;min-width:min(32px,8vw);height:48px;padding:0 6px;border:0;border-radius:6px;background:var(--key);color:var(--fg);cursor:pointer}
+.k.w{min-width:54px;font-size:12px}
+/* Connections */
+#cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.cw{font:inherit;font-weight:700;font-size:clamp(10px,2.9vw,14px);text-transform:uppercase;min-height:64px;border:0;border-radius:8px;background:var(--card);color:var(--fg);cursor:pointer;padding:4px;word-break:break-word}
+.cw[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.grp{grid-column:1/-1;border-radius:8px;padding:12px 8px;text-align:center;color:#14202b;margin-bottom:0}
+.grp b{display:block}.grp span{font-size:14px}
+.g0{background:#f4d35e}.g1{background:#7fd1b9}.g2{background:#6cc3ec}.g3{background:#d5a6e8}
+#lives{text-align:center;margin:14px 0 0;color:var(--mut)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--fg);margin:0 3px;vertical-align:middle}
+.dot.x{background:var(--line)}
+/* Crossword */
+#cw{display:grid;grid-template-columns:repeat(5,1fr);width:min(300px,80vw);margin:0 auto;border:2px solid var(--fg)}
+.c{aspect-ratio:1;position:relative;display:grid;place-items:center;font:700 clamp(22px,7vw,28px) Georgia,serif;background:var(--bg);border:1px solid var(--line);cursor:pointer;text-transform:uppercase}
+.c.b{background:var(--fg);cursor:default}
+.c.w{background:#bfe8f8;color:#14202b}
+.c.s{background:var(--brand);color:#fff}
+.c.bad{color:#d33}
+.c i{position:absolute;top:2px;left:3px;font:600 10px "Trebuchet MS",sans-serif}
+#bar{margin:12px auto 0;max-width:340px;padding:10px 12px;background:var(--card);border-radius:8px;text-align:center;min-height:44px}
+.cl{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin-top:16px;font-size:14px}
+.cl h3{margin:0 0 4px;font:700 15px Georgia,serif}
+.cl p{margin:0 0 4px;cursor:pointer}
+.cl p.on{font-weight:700;color:var(--brandd)}
+#cin{position:absolute;opacity:0;width:1px;height:1px;left:-99px}
+footer{text-align:center;color:var(--mut);font-size:12px;padding-bottom:24px}
+@media(prefers-reduced-motion:no-preference){.t{transition:background .3s}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Reward Games</h1>
+  <p>A daily break for the Reward team</p>
+  <nav role="tablist">
+    <button role="tab" aria-selected="true" data-t="wordle">Wordle</button>
+    <button role="tab" aria-selected="false" data-t="conn">Connections</button>
+    <button role="tab" aria-selected="false" data-t="mini">Mini</button>
+    <button role="tab" aria-selected="false" data-t="obs">Obscure</button>
+    <button role="tab" aria-selected="false" data-t="lb">Scores</button>
+  </nav>
+</header>
+<main>
+  <section id="wordle">
+    <h2>Pay Day Word</h2>
+    <p class="sub">Guess the P&amp;C word in six tries.</p>
+    <div id="board" aria-label="Wordle board"></div>
+    <div id="kb"></div>
+    <div id="wsave"></div>
+    <div class="row"><button class="btn" id="wnew">Practice with a new word</button></div>
+  </section>
+
+  <section id="conn" hidden>
+    <h2>P&amp;C Connections</h2>
+    <p class="sub">Make four groups of four. Four mistakes and you’re out.</p>
+    <div id="cgrid"></div>
+    <div id="lives"></div>
+    <div id="cmsg" style="text-align:center;font-weight:700;min-height:26px;margin-top:8px"></div>
+    <div class="row">
+      <button class="btn" id="cshuf">Shuffle</button>
+      <button class="btn" id="cdes">Deselect all</button>
+      <button class="btn pri" id="csub">Submit</button>
+    </div>
+  </section>
+
+  <section id="mini" hidden>
+    <h2>The Mini</h2>
+    <p class="sub">A 5×5 crossword. Tap a square, then type.</p>
+    <div id="cw"></div>
+    <input id="cin" autocomplete="off" autocapitalize="characters" aria-label="Crossword input">
+    <div id="bar"></div>
+    <div class="cl"><div><h3>Across</h3><div id="ca"></div></div><div><h3>Down</h3><div id="cd"></div></div></div>
+    <div id="xmsg" style="text-align:center;font-weight:700;min-height:26px;margin-top:10px"></div>
+    <div class="row"><button class="btn" id="xchk">Check</button><button class="btn" id="xrev">Reveal</button><button class="btn" id="xclr">Clear</button></div>
+  </section>
+  <section id="obs" hidden>
+    <h2>Obscure</h2>
+    <p class="sub">Name as many as you can in 30 seconds. The rarer the answer, the more points.</p>
+    <div id="oq"></div>
+    <div id="obar"><div id="ofill"></div></div>
+    <div id="oinfo"></div>
+    <input id="oin" autocomplete="off" autocapitalize="off" placeholder="Type an answer and press Enter" aria-label="Your answer" disabled>
+    <div id="omsg" style="min-height:24px;text-align:center;font-weight:700"></div>
+    <div id="osave"></div>
+    <div id="olist"></div>
+    <div class="row"><button class="btn pri" id="ogo">Start</button></div>
+  </section>
+  <section id="lb" hidden>
+    <h2>Scores</h2>
+    <p class="sub">Tap a name to see their answers.</p>
+    <div class="row" style="margin:0 0 10px"><button class="btn pri" data-g="obscure">Obscure</button><button class="btn" data-g="wordle">Wordle today</button></div>
+    <div class="row" id="lbper" style="margin:0 0 12px"><button class="btn pri" data-p="week">This week</button><button class="btn" data-p="all">All time</button></div>
+    <div id="lbbox"></div>
+    <p class="sub" id="lbnote" style="margin-top:14px"></p>
+  </section>
+</main>
+<style>
+nav{overflow-x:auto}nav button{padding:10px 8px;font-size:15px;white-space:nowrap}
+#oq{font:700 20px/1.25 Georgia,serif;text-align:center;padding:16px 12px;background:var(--card);border-radius:8px}
+#obar{height:8px;background:var(--card);border-radius:4px;overflow:hidden;margin:12px 0 8px}
+#ofill{height:100%;width:100%;background:var(--brand);transition:width 1s linear}
+#oinfo{display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px}
+#oin{width:100%;font:inherit;font-size:18px;padding:12px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.oi{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:8px;margin-top:6px;background:var(--card)}
+.oi b{color:var(--brandd)}
+.oi.hi{background:var(--brand);color:#fff}.oi.hi b{color:#fff}
+.oi.miss{opacity:.55}
+.sv{display:flex;gap:8px;margin-top:12px}
+.sv input{flex:1;min-width:0;font:inherit;padding:10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+#wsave,#osave{text-align:center;font-weight:700;margin-top:10px}
+.lbr{background:var(--card);border-radius:8px;margin-top:6px;padding:10px 12px}
+.lbr summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;font-weight:600}
+.lbr p{margin:6px 0 0;font-size:13px;color:var(--mut)}
+</style>
+<footer>Edit the CONTENT block in the script to change words, groups and clues.</footer>
+
+<script>
+/* ===== LEADERBOARD: paste your Firebase Realtime Database URL between the quotes ===== */
+const BACKEND={url:"https://games-17d99-default-rtdb.europe-west1.firebasedatabase.app/"};
+
+/* ================= CONTENT: edit me ================= */
+const WORDLE_WORDS=["BONUS","GRADE","STAFF","AUDIT","LEAVE","TRAIN","UNION","QUOTA","MERIT","SHIFT","RAISE","LEVEL","RANGE","COACH","STORE","TILLS","PAYER","ROLES","TEAMS","HIRED","GOALS","EQUAL","BENCH","LEADS","TALLY"];
+
+const CONNECTIONS=[
+ {name:"Types of leave",words:["ANNUAL","SICK","PARENTAL","SABBATICAL"]},
+ {name:"Pay structure terms",words:["GRADE","BAND","RANGE","STEP"]},
+ {name:"P&C metrics",words:["HEADCOUNT","ATTRITION","TURNOVER","ABSENCE"]},
+ {name:"On the shop floor",words:["TILL","STOCKROOM","RAIL","FITTING ROOM"]}
+];
+
+const CROSSWORD={
+ grid:["GRADE","O#L#V","AGILE","L#B#N","SHIFT"],
+ across:{1:"Level within a pay structure",4:"Flexible way of working",5:"Block of working hours on the shop floor"},
+ down:{1:"Objectives set in a performance review",2:"Excuse for a missed deadline",3:"Away day or team-building ___"}
+};
+/* ===================================================== */
+
+const $=s=>document.querySelector(s);
+let store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* ---------- Saving scores + leaderboard ---------- */
+const pad=n=>String(n).padStart(2,"0");
+const dayStr=(d=new Date())=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+function weekKey(){const x=new Date();x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return dayStr(x)}
+const dbUrl=g=>BACKEND.url.replace(/\/$/,"")+"/scores/"+g+".json";
+async function saveScore(game,rec){
+  rec={...rec,ts:Date.now(),week:weekKey()};
+  let l=[];try{l=JSON.parse(store.get("rg_local_"+game)||"[]")}catch(e){}
+  l.push(rec);store.set("rg_local_"+game,JSON.stringify(l.slice(-200)));
+  if(!BACKEND.url)return "local";
+  try{const r=await fetch(dbUrl(game),{method:"POST",body:JSON.stringify(rec)});return r.ok?"remote":"fail"}catch(e){return "fail"}
+}
+function saveBox(host,fn){
+  host.innerHTML="";host.className="sv";
+  const i=document.createElement("input");i.maxLength=20;i.placeholder="Your name or nickname";i.value=store.get("rg_name")||"";i.setAttribute("aria-label","Your name");
+  const b=document.createElement("button");b.className="btn pri";b.textContent="Save score";
+  const go=async()=>{const n=i.value.trim().slice(0,20);if(!n){i.focus();return}
+    store.set("rg_name",n);b.disabled=true;b.textContent="Saving…";
+    const r=await fn(n);host.className="";
+    host.textContent=r==="remote"?"Saved! See the Scores tab.":r==="local"?"Saved on this device. The team leaderboard isn’t switched on yet.":"Couldn’t reach the leaderboard, so this is saved on this device only."};
+  b.onclick=go;i.onkeydown=e=>{if(e.key==="Enter")go()};host.append(i,b);
+}
+async function lbGet(g){
+  if(BACKEND.url){try{const r=await fetch(dbUrl(g)+'?orderBy="$key"&limitToLast=500');if(!r.ok)throw 0;return Object.values(await r.json()||{})}catch(e){return null}}
+  try{return JSON.parse(store.get("rg_local_"+g)||"[]")}catch(e){return[]}
+}
+let lbGame="obscure",lbPer="week";
+async function lbLoad(){
+  const box=$("#lbbox");box.textContent="Loading…";
+  $("#lbper").hidden=lbGame==="wordle";
+  $("#lbnote").textContent=BACKEND.url?"":"Scores are only saved on this device until the team leaderboard is switched on.";
+  let rows=await lbGet(lbGame);
+  if(!rows){box.textContent="Couldn’t load the leaderboard right now.";return}
+  rows=rows.filter(r=>r&&typeof r.name==="string"&&typeof r.score==="number");
+  if(lbGame==="wordle")rows=rows.filter(r=>r.day===dayStr());else if(lbPer==="week")rows=rows.filter(r=>r.week===weekKey());
+  rows.sort((a,b)=>(lbGame==="wordle"?a.score-b.score:b.score-a.score)||a.ts-b.ts);
+  box.innerHTML="";
+  if(!rows.length){box.textContent="No scores yet. Be the first!";return}
+  rows.slice(0,20).forEach((r,i)=>{
+    const d=document.createElement("details");d.className="lbr";
+    const s=document.createElement("summary"),n=document.createElement("span"),p=document.createElement("b");
+    n.textContent=(i+1)+". "+r.name.slice(0,20);p.textContent=lbGame==="wordle"?(r.score>6?"X/6":r.score+"/6"):r.score+" pts";
+    s.append(n,p);d.appendChild(s);
+    if(Array.isArray(r.rounds))r.rounds.slice(0,3).forEach(x=>{const q=document.createElement("p");
+      q.textContent=String(x.q).slice(0,60)+" ("+x.pts+" pts): "+((Array.isArray(x.found)?x.found.slice(0,30).join(", "):"")||"nothing");d.appendChild(q)});
+    box.appendChild(d)});
+}
+document.querySelectorAll("#lb [data-g]").forEach(b=>b.onclick=()=>{lbGame=b.dataset.g;document.querySelectorAll("#lb [data-g]").forEach(x=>x.classList.toggle("pri",x===b));lbLoad()});
+document.querySelectorAll("#lb [data-p]").forEach(b=>b.onclick=()=>{lbPer=b.dataset.p;document.querySelectorAll("#lb [data-p]").forEach(x=>x.classList.toggle("pri",x===b));lbLoad()});
+
+/* Tabs */
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));
+  document.querySelectorAll("main section").forEach(s=>s.hidden=s.id!==b.dataset.t);
+  if(b.dataset.t==="mini")focusCW();
+  if(b.dataset.t==="lb")lbLoad();
+});
+
+/* ---------- Wordle ---------- */
+let secret,wr,wc,wover,wkeys,wtiles,wDaily=false;
+function dailyWord(){const d=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);return WORDLE_WORDS[d%WORDLE_WORDS.length]}
+function wStart(word,daily){
+  wDaily=!!daily;$("#wsave").innerHTML="";
+  secret=word;wr=0;wc=0;wover=false;wkeys={};
+  const bd=$("#board");bd.innerHTML="";wtiles=[];
+  for(let r=0;r<6;r++){const row=document.createElement("div");row.className="wr";wtiles.push([]);
+    for(let c=0;c<5;c++){const t=document.createElement("div");t.className="t";row.appendChild(t);wtiles[r].push(t)}bd.appendChild(row)}
+  const kb=$("#kb");kb.innerHTML="";
+  ["QWERTYUIOP","ASDFGHJKL","+ZXCVBNM-"].forEach(l=>{
+    const r=document.createElement("div");r.className="kr";
+    [...l].forEach(ch=>{const b=document.createElement("button");b.className="k";
+      if(ch==="+"){b.textContent="Enter";b.classList.add("w");b.dataset.k="Enter"}
+      else if(ch==="-"){b.textContent="Delete";b.classList.add("w");b.dataset.k="Backspace"}
+      else{b.textContent=ch;b.dataset.k=ch;b.id="k"+ch}
+      b.onclick=()=>wKey(b.dataset.k);r.appendChild(b)});
+    kb.appendChild(r)});
+  $("#msg")&&$("#msg").remove();
+  const m=document.createElement("div");m.id="msg";$("#kb").before(m);
+}
+function wKey(k){
+  if(wover)return;
+  if(/^[A-Za-z]$/.test(k)&&wc<5){const t=wtiles[wr][wc++];t.textContent=k.toUpperCase();t.classList.add("f")}
+  else if(k==="Backspace"&&wc>0){const t=wtiles[wr][--wc];t.textContent="";t.classList.remove("f")}
+  else if(k==="Enter"){
+    if(wc<5){$("#msg").textContent="Not enough letters";return}
+    const g=wtiles[wr].map(t=>t.textContent).join("");
+    const res=Array(5).fill("ab"),left={};
+    for(let i=0;i<5;i++){if(g[i]===secret[i])res[i]="ok";else left[secret[i]]=(left[secret[i]]||0)+1}
+    for(let i=0;i<5;i++){if(res[i]!=="ok"&&left[g[i]]>0){res[i]="pr";left[g[i]]--}}
+    const rank={ab:1,pr:2,ok:3};
+    res.forEach((s,i)=>{wtiles[wr][i].classList.add(s);const k=$("#k"+g[i]);
+      if(!wkeys[g[i]]||rank[s]>rank[wkeys[g[i]]]){wkeys[g[i]]=s;k.className="k "+s}});
+    $("#msg").textContent="";
+    if(g===secret){wover=true;$("#msg").textContent=["Genius!","Magnificent!","Impressive!","Great work!","Nicely done!","Phew, just in time!"][wr];wEnd(wr+1)}
+    else if(wr===5){wover=true;$("#msg").textContent="The word was "+secret;wEnd(7)}
+    wr++;wc=0;
+  }
+}
+function wEnd(n){
+  const day=dayStr();if(!wDaily||store.get("rg_w_"+day))return;
+  saveBox($("#wsave"),async name=>{const r=await saveScore("wordle",{name,score:n,day});store.set("rg_w_"+day,"1");return r});
+}
+$("#wnew").onclick=()=>wStart(WORDLE_WORDS[Math.floor(Math.random()*WORDLE_WORDS.length)],false);
+wStart(dailyWord(),true);
+
+/* ---------- Connections ---------- */
+let cWords,cSel,cSolved,cLives,cDone;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function cStart(){cWords=shuffle(CONNECTIONS.flatMap(g=>g.words));cSel=new Set();cSolved=[];cLives=4;cDone=false;$("#cmsg").textContent="";cDraw()}
+function cDraw(){
+  const g=$("#cgrid");g.innerHTML="";
+  cSolved.forEach(i=>{const d=document.createElement("div");d.className="grp g"+i;
+    d.innerHTML="<b></b><span></span>";d.firstChild.textContent=CONNECTIONS[i].name;d.lastChild.textContent=CONNECTIONS[i].words.join(", ");g.appendChild(d)});
+  cWords.filter(w=>!cSolved.some(i=>CONNECTIONS[i].words.includes(w))).forEach(w=>{
+    const b=document.createElement("button");b.className="cw";b.textContent=w;b.setAttribute("aria-pressed",cSel.has(w));
+    b.onclick=()=>{if(cDone)return;if(cSel.has(w))cSel.delete(w);else if(cSel.size<4)cSel.add(w);cDraw()};g.appendChild(b)});
+  $("#lives").innerHTML="Mistakes left: "+[0,1,2,3].map(i=>'<span class="dot'+(i<cLives?"":" x")+'"></span>').join("");
+}
+$("#csub").onclick=()=>{
+  if(cDone||cSel.size!==4)return;
+  const sel=[...cSel];let best=0,hit=-1;
+  CONNECTIONS.forEach((g,i)=>{if(cSolved.includes(i))return;const n=sel.filter(w=>g.words.includes(w)).length;if(n>best)best=n;if(n===4)hit=i});
+  if(hit>=0){cSolved.push(hit);cSel=new Set();$("#cmsg").textContent="";
+    if(cSolved.length===4){cDone=true;$("#cmsg").textContent="Perfect. All four groups found!"}}
+  else{cLives--;$("#cmsg").textContent=best===3?"One away…":"Not a group";
+    if(cLives===0){cDone=true;CONNECTIONS.forEach((g,i)=>{if(!cSolved.includes(i))cSolved.push(i)});cSel=new Set();$("#cmsg").textContent="Out of mistakes. Here are the answers."}}
+  cDraw();
+};
+$("#cshuf").onclick=()=>{shuffle(cWords);cDraw()};
+$("#cdes").onclick=()=>{cSel=new Set();cDraw()};
+cStart();
+
+/* ---------- Mini crossword ---------- */
+const N=5,SOL=CROSSWORD.grid;
+let xv,xr=0,xc=0,xdir="A",xnum={},xcells=[];
+function isB(r,c){return SOL[r][c]==="#"}
+function xInit(){
+  xv=SOL.map(r=>[...r].map(()=>""));let n=0;xnum={};
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(isB(r,c))continue;
+    const a=(c===0||isB(r,c-1))&&c<N-1&&!isB(r,c+1),d=(r===0||isB(r-1,c))&&r<N-1&&!isB(r+1,c);
+    if(a||d)xnum[r+","+c]={n:++n,a,d}}
+  const cw=$("#cw");cw.innerHTML="";xcells=[];
+  for(let r=0;r<N;r++){xcells.push([]);for(let c=0;c<N;c++){const d=document.createElement("div");d.className="c"+(isB(r,c)?" b":"");
+    if(!isB(r,c))d.onclick=()=>{if(xr===r&&xc===c)xdir=xdir==="A"?"D":"A";xr=r;xc=c;xDraw();focusCW()};
+    cw.appendChild(d);xcells[r].push(d)}}
+  ["across","down"].forEach((k,i)=>{const box=$(i?"#cd":"#ca");box.innerHTML="";
+    Object.entries(CROSSWORD[k]).forEach(([n,t])=>{const p=document.createElement("p");p.dataset.k=i?"D":"A";p.dataset.n=n;p.textContent=n+". "+t;
+      p.onclick=()=>{for(const key in xnum)if(xnum[key].n==n){[xr,xc]=key.split(",").map(Number)}xdir=p.dataset.k;xDraw();focusCW()};box.appendChild(p)})});
+  xr=0;xc=0;xdir="A";$("#xmsg").textContent="";xDraw();
+}
+function xWord(r,c,dir){
+  let dr=dir==="A"?0:1,dc=dir==="A"?1:0,cells=[];
+  while(r-dr>=0&&c-dc>=0&&!isB(r-dr,c-dc)){r-=dr;c-=dc}
+  while(r<N&&c<N&&!isB(r,c)){cells.push([r,c]);r+=dr;c+=dc}
+  return cells;
+}
+function xDraw(){
+  const w=xWord(xr,xc,xdir),first=w[0];
+  const num=xnum[first[0]+","+first[1]];
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(isB(r,c))continue;const d=xcells[r][c];
+    d.className="c"+(w.some(p=>p[0]===r&&p[1]===c)?" w":"")+(r===xr&&c===xc?" s":"");
+    const k=xnum[r+","+c];d.innerHTML=(k?"<i>"+k.n+"</i>":"")+(xv[r][c]||"")}
+  const txt=(CROSSWORD[xdir==="A"?"across":"down"][num&&num.n])||"";
+  $("#bar").textContent=num?num.n+(xdir==="A"?" Across: ":" Down: ")+txt:"";
+  document.querySelectorAll(".cl p").forEach(p=>p.classList.toggle("on",num&&p.dataset.k===xdir&&+p.dataset.n===num.n));
+}
+function xStep(dir,back){
+  const w=xWord(xr,xc,dir),i=w.findIndex(p=>p[0]===xr&&p[1]===xc),j=i+(back?-1:1);
+  if(j>=0&&j<w.length){[xr,xc]=w[j]}
+}
+function xMove(dr,dc){let r=xr+dr,c=xc+dc;while(r>=0&&r<N&&c>=0&&c<N){if(!isB(r,c)){xr=r;xc=c;return}r+=dr;c+=dc}}
+function focusCW(){const i=$("#cin");i.value="";i.focus({preventScroll:true})}
+$("#cin").addEventListener("keydown",e=>{
+  const k=e.key;
+  if(k==="Backspace"){e.preventDefault();if(xv[xr][xc])xv[xr][xc]="";else{xStep(xdir,true);xv[xr][xc]=""}}
+  else if(k==="ArrowRight"){xdir="A";xMove(0,1)}else if(k==="ArrowLeft"){xdir="A";xMove(0,-1)}
+  else if(k==="ArrowDown"){xdir="D";xMove(1,0)}else if(k==="ArrowUp"){xdir="D";xMove(-1,0)}
+  else if(k==="Tab"||k===" "){e.preventDefault();xdir=xdir==="A"?"D":"A"}
+  else return;
+  xDraw();
+});
+$("#cin").addEventListener("input",e=>{
+  const ch=(e.target.value.slice(-1)||"").toUpperCase();e.target.value="";
+  if(/^[A-Z]$/.test(ch)){xv[xr][xc]=ch;xStep(xdir,false);xDraw();xCheckWin()}
+});
+function xCheckWin(){
+  if(SOL.every((row,r)=>[...row].every((ch,c)=>ch==="#"||xv[r][c]===ch)))$("#xmsg").textContent="Solved! Nice one."
+}
+$("#xchk").onclick=()=>{
+  let wrong=0;for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(isB(r,c))continue;
+    const bad=xv[r][c]&&xv[r][c]!==SOL[r][c];if(bad)wrong++;xcells[r][c].classList.toggle("bad",!!bad)}
+  $("#xmsg").textContent=wrong?wrong+" square"+(wrong>1?"s are":" is")+" wrong":"So far so good";
+};
+$("#xrev").onclick=()=>{xv=SOL.map(r=>[...r].map(c=>c==="#"?"":c));xDraw();$("#xmsg").textContent="Answers revealed"};
+$("#xclr").onclick=()=>xInit();
+xInit();
+
+/* ---------- Obscure (rarer answer = more points) ---------- */
+/* Each answer: [name, points 1-100 (higher = more obscure), [accepted alternatives]] */
+const OBSCURE=[
+ {q:"Types of bonus pay",a:[
+  ["End of year bonus",5,["annual bonus","year end bonus","christmas bonus","yearly bonus"]],
+  ["Performance bonus",8,["merit bonus","performance related pay"]],
+  ["Sign-on bonus",15,["signing bonus","welcome bonus","golden hello","joining bonus"]],
+  ["Referral bonus",25,["employee referral","referral fee"]],
+  ["Retention bonus",30,["stay bonus"]],
+  ["Profit share",40,["profit sharing","profit related pay"]],
+  ["Spot bonus",55,["spot award","instant award"]],
+  ["Long service award",70,["long service bonus","loyalty bonus","service anniversary"]],
+  ["Department target",85,["team target bonus","team bonus","departmental target"]],
+  ["Project completion bonus",92,["completion bonus"]]]},
+ {q:"Employee benefits",a:[
+  ["Pension",3,["pension scheme"]],
+  ["Staff discount",5,["employee discount"]],
+  ["Private healthcare",15,["health insurance","medical insurance"]],
+  ["Life assurance",20,["life insurance","death in service"]],
+  ["Gym membership",25,["gym"]],
+  ["Cycle to work",30,["bike scheme","cycle scheme"]],
+  ["Dental cover",40,["dental","dental insurance"]],
+  ["Employee assistance programme",45,["eap","counselling"]],
+  ["Travel season ticket loan",60,["season ticket loan","travel loan"]],
+  ["Eye test vouchers",70,["eyecare","eye test"]],
+  ["Free flu jab",80,["flu jab","flu vaccine"]],
+  ["Volunteering days",85,["volunteer leave","volunteering"]]]},
+ {q:"Elements of total reward",a:[
+  ["Base salary",3,["salary","basic pay","base pay"]],
+  ["Bonus",5,["incentive","variable pay"]],
+  ["Pension",8,["retirement benefits"]],
+  ["Benefits",12,["employee benefits"]],
+  ["Annual leave",15,["holiday","time off"]],
+  ["Share schemes",30,["shares","equity","share options","share plan"]],
+  ["Recognition",35,["employee recognition","awards"]],
+  ["Learning and development",45,["training","l&d","development"]],
+  ["Flexible working",50,["flexibility","hybrid working","remote working"]],
+  ["Wellbeing support",60,["wellbeing","wellness"]],
+  ["Career progression",65,["promotion","career development"]],
+  ["Work environment",85,["workplace","office perks"]]]},
+ {q:"Pay structure and job evaluation terms",a:[
+  ["Pay grade",4,["grade"]],
+  ["Salary band",6,["pay band","band"]],
+  ["Level",12,["levels","job level"]],
+  ["Pay review",10,["salary review","pay round"]],
+  ["Job family",25,["job families"]],
+  ["Career level",38,["career levels","career band"]],
+  ["Benchmarking",28,["market benchmarking","salary benchmarking"]],
+  ["Job evaluation",30,["job sizing","job grading"]],
+  ["Job family group",72,["job family groups","job group","family group"]],
+  ["Market rate",35,["market pricing","going rate"]],
+  ["Midpoint",50,["pay range midpoint","range midpoint"]],
+  ["Compa-ratio",65,["compa ratio","comparatio"]],
+  ["Range penetration",78,["range position"]],
+  ["Red circling",85,["red circle","red circled"]],
+  ["Pay compression",90,["salary compression"]]]},
+ {q:"UK and Ireland pay and reward legislation",a:[
+  ["National minimum wage",5,["minimum wage","nmw"]],
+  ["National living wage",6,["living wage","nlw"]],
+  ["Statutory sick pay",15,["ssp"]],
+  ["Statutory maternity pay",20,["smp"]],
+  ["Equal pay",25,["equal pay act"]],
+  ["Auto-enrolment",30,["automatic enrolment","pension auto enrolment","auto enrolment"]],
+  ["PRSI",32,["pay related social insurance","social insurance"]],
+  ["Gender pay gap reporting",40,["gender pay gap","pay gap reporting","gender pay gap information act"]],
+  ["Universal Social Charge",42,["usc"]],
+  ["Holiday entitlement",45,["statutory holiday","5.6 weeks"]],
+  ["Working time regulations",55,["working time directive","working time"]],
+  ["Organisation of Working Time Act",58,["working time act"]],
+  ["Pay transparency",60,["salary transparency","pay transparency directive"]],
+  ["Employment Equality Acts",68,["employment equality act"]],
+  ["Sick Leave Act",70,["sick leave act 2022"]],
+  ["Statutory redundancy pay",75,["redundancy pay"]],
+  ["MyFutureFund",78,["my future fund"]],
+  ["Payment of Wages Act",84,["payment of wages"]],
+  ["Employment Rights Act",86,["employment rights bill"]]]},
+ {q:"Pensions and share schemes",a:[
+  ["Employer contribution",8,["employer match","matching contributions","employer pension contribution"]],
+  ["Defined contribution",15,["dc","money purchase"]],
+  ["Defined benefit",18,["db","final salary"]],
+  ["Salary sacrifice",35,["salary exchange"]],
+  ["Pension tax relief",45,["tax relief"]],
+  ["Sharesave",50,["share save","saye","save as you earn"]],
+  ["Share incentive plan",55,["sip"]],
+  ["Long term incentive plan",65,["ltip"]],
+  ["Restricted stock units",75,["rsu","rsus","restricted stock"]],
+  ["Annual allowance",82,["pension annual allowance"]],
+  ["Lifetime allowance",88,["pension lifetime allowance"]]]},
+ {q:"Recognition and wellbeing perks",a:[
+  ["Employee of the month",3,["star of the month"]],
+  ["Thank you cards",15,["thank you card","thank you notes"]],
+  ["Long service awards",25,["long service award","service milestones"]],
+  ["Wellbeing days",35,["wellbeing day","mental health day"]],
+  ["Employee assistance programme",40,["eap","counselling"]],
+  ["Free fruit",50,["fruit bowl","free snacks"]],
+  ["Birthday leave",60,["birthday day off","birthday off"]],
+  ["Mental health first aiders",70,["mental health first aider"]],
+  ["Volunteering days",75,["volunteer leave","volunteering"]],
+  ["Recognition platform",85,["peer recognition","recognition app"]],
+  ["Charity matching",90,["matched giving","charity match"]]]},
+ {q:"Penneys! Anything you’d find at Primark",a:[
+  ["Tills",4,["till","checkout","checkouts","self checkout"]],
+  ["Fluffy socks",6,["fluffy sock","fuzzy socks","cosy socks","bed socks"]],
+  ["Pyjamas",7,["pjs","pj","pajamas","pyjama set","pj set"]],
+  ["Thanks hun",10,["thank you hun","cheers hun"]],
+  ["Fitting rooms",12,["changing rooms","fitting room","changing room"]],
+  ["Baskets",14,["basket","shopping basket"]],
+  ["Rita Ora",15,["rita"]],
+  ["Disney",18,["disney collection","mickey mouse"]],
+  ["Hoodies",20,["hoodie","joggers"]],
+  ["Slippers",22,["fluffy slippers","slipper socks"]],
+  ["Clothes rails",25,["rails","rail","hangers"]],
+  ["Christmas jumpers",30,["christmas jumper","xmas jumper","festive jumper"]],
+  ["Harry Potter",32,["hogwarts","harry potter collection"]],
+  ["Barbie",34,["barbie collection","barbie pink"]],
+  ["Homeware",36,["home section","home department","candles"]],
+  ["Paper bags",38,["paper bag","carrier bags"]],
+  ["Pokemon",40,["pokémon","pikachu"]],
+  ["Friends collection",42,["friends","central perk"]],
+  ["Stockroom",45,["stock room","back room"]],
+  ["Security tags",50,["tags","security tag"]],
+  ["Mannequins",55,["mannequin"]],
+  ["Price stickers",60,["price tags","price labels"]],
+  ["Roll cages",72,["stock cages","cages"]],
+  ["Tannoy",78,["pa system","store announcements"]],
+  ["Cash office",88,[]]]}
+];
+const O_SECS=30,O_ROUNDS=3;
+let oList,oRound,oTotal,oTheme,oFound,oLeft,oTimer,oLive=false,oHist=[];
+const oNorm=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g,"").replace(/\b(a|the|of)\b/g,"").replace(/\s+/g," ").trim();
+function oLev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+const oStem=w=>{const t=w.replace(/(ings|ing|ed|es|s)$/,"");return t.length>=3?t:w};
+const oToks=s=>oNorm(s).split(" ").filter(Boolean).map(oStem);
+const oTol=n=>n>=14?3:n>=9?2:n>=5?1:0;
+const oTokEq=(a,b)=>a===b||(a.length>=5&&b.length>=5&&oLev(a,b)<=1);
+function oMatch(g){
+  const n=oNorm(g);if(!n)return null;
+  const gt=oToks(g),gs=gt.join(" ");
+  for(const e of oTheme.a)for(const v of [e[0],...e[2]]){
+    const t=oNorm(v),ts=oToks(v).join(" ");
+    if(oLev(n,t)<=oTol(t.length)||oLev(gs,ts)<=oTol(ts.length))return e}
+  if(gt.length<2)return null;
+  let best=null,bs=0;
+  for(const e of oTheme.a)for(const v of [e[0],...e[2]]){
+    const vt=oToks(v);if(vt.length<2)continue;
+    const hit=vt.filter(x=>gt.some(y=>oTokEq(x,y))).length,sc=hit/(vt.length+gt.length-hit);
+    if(sc>bs){bs=sc;best=e}}
+  return bs>=0.7?best:null;
+}
+function oRow(e,cls){const r=document.createElement("div");r.className="oi "+cls+(e[1]>=60&&cls!=="miss"?" hi":"");
+  const a=document.createElement("span"),b=document.createElement("b");a.textContent=e[0];b.textContent=e[1]+" pts";r.append(a,b);return r}
+function oScore(){return oFound.reduce((s,e)=>s+e[1],0)}
+function oInfo(){$("#oinfo").innerHTML="";const a=document.createElement("span"),b=document.createElement("span");
+  a.textContent="Round "+(oRound+1)+" of "+O_ROUNDS+(oLive?" · "+oLeft+"s":"");b.textContent="Round: "+oScore()+" · Total: "+oTotal;$("#oinfo").append(a,b)}
+function oPrep(){
+  oTheme=oList[oRound];oFound=[];$("#osave").innerHTML="";oLive=false;oLeft=O_SECS;
+  $("#oq").textContent=oTheme.q;$("#olist").innerHTML="";$("#omsg").textContent="";
+  $("#ofill").style.transition="none";$("#ofill").style.width="100%";
+  $("#oin").value="";$("#oin").disabled=true;$("#ogo").textContent=oRound?"Start round "+(oRound+1):"Start";$("#ogo").hidden=false;oInfo();
+}
+function oStart(){
+  oLive=true;oLeft=O_SECS;$("#ogo").hidden=true;$("#oin").disabled=false;$("#oin").focus();oInfo();
+  requestAnimationFrame(()=>{$("#ofill").style.transition="width "+O_SECS+"s linear";$("#ofill").style.width="0%"});
+  oTimer=setInterval(()=>{oLeft--;oInfo();if(oLeft<=0)oEnd()},1000);
+}
+function oEnd(){
+  clearInterval(oTimer);oLive=false;$("#oin").disabled=true;oTotal+=oScore();
+  oHist.push({q:oTheme.q,pts:oScore(),found:oFound.map(e=>e[0])});
+  const lst=$("#olist");
+  oTheme.a.filter(e=>!oFound.includes(e)).sort((x,y)=>y[1]-x[1]).forEach(e=>lst.appendChild(oRow(e,"miss")));
+  const last=oRound===O_ROUNDS-1;
+  $("#omsg").textContent=last?"Final score: "+oTotal+" points":"Round score: "+oScore()+" points";
+  oInfo();$("#ogo").hidden=false;$("#ogo").textContent=last?"Play again":"Next round";
+  if(last)saveBox($("#osave"),name=>saveScore("obscure",{name,score:oTotal,rounds:oHist}));
+  $("#ogo").onclick=()=>{if(last){oNew()}else{oRound++;oPrep();$("#ogo").onclick=oStart}};
+}
+function oNew(){oList=shuffle([...OBSCURE]).slice(0,O_ROUNDS);oRound=0;oTotal=0;oHist=[];oPrep();$("#ogo").onclick=oStart}
+$("#oin").addEventListener("keydown",e=>{
+  if(e.key!=="Enter"||!oLive)return;
+  const v=e.target.value;e.target.value="";if(!v.trim())return;
+  const m=oMatch(v);
+  if(!m)$("#omsg").textContent="No match for “"+v.trim()+"”";
+  else if(oFound.includes(m))$("#omsg").textContent="Already got that one";
+  else{oFound.push(m);$("#omsg").textContent=m[1]>=60?"Rare find! +"+m[1]:"+"+m[1];$("#olist").prepend(oRow(m,""));oInfo()}
+});
+oNew();
+
+/* Physical keyboard for Wordle */
+document.addEventListener("keydown",e=>{
+  if($("#wordle").hidden||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==="Enter"&&document.activeElement.tagName==="BUTTON"&&!document.activeElement.classList.contains("k"))return;
+  if(/^[a-zA-Z]$/.test(e.key)||e.key==="Enter"||e.key==="Backspace")wKey(e.key)
+});
+</script>
+</body>
+</html>
