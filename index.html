@@ -288,8 +288,10 @@ function wKey(k){
   }
 }
 function wEnd(n){
-  const day=dayStr();if(!wDaily||store.get("rg_w_"+day))return;
-  saveBox($("#wsave"),async name=>{const r=await saveScore("wordle",{name,score:n,day});store.set("rg_w_"+day,"1");return r});
+  const day=dayStr(),h=$("#wsave");
+  if(!wDaily){h.textContent="Practice games aren’t saved to the leaderboard.";return}
+  if(store.get("rg_w_"+day)){h.textContent="You’ve already saved today’s Wordle score.";return}
+  saveBox(h,async name=>{const r=await saveScore("wordle",{name,score:n,day});if(r!=="fail")store.set("rg_w_"+day,"1");return r});
 }
 $("#wnew").onclick=()=>wStart(WORDLE_WORDS[Math.floor(Math.random()*WORDLE_WORDS.length)],false);
 wStart(dailyWord(),true);
