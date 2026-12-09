@@ -78,7 +78,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding-bottom:24px}
 </header>
 <main>
   <section id="wordle">
-    <h2>Pay Day Word</h2>
+    <h2>P&amp;Cdle</h2>
     <p class="sub">Guess the P&amp;C word in six tries.</p>
     <div id="board" aria-label="Wordle board"></div>
     <div id="kb"></div>
@@ -87,7 +87,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding-bottom:24px}
   </section>
 
   <section id="conn" hidden>
-    <h2>P&amp;C Connections</h2>
+    <h2>Primark Connections</h2>
     <p class="sub">Make four groups of four. Four mistakes and you’re out.</p>
     <div id="cgrid"></div>
     <div id="ctime" class="tm"></div>
@@ -153,7 +153,6 @@ nav{overflow-x:auto}nav button{padding:10px 8px;font-size:15px;white-space:nowra
 .lbr summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;font-weight:600}
 .lbr p{margin:6px 0 0;font-size:13px;color:var(--mut)}
 </style>
-<footer>Edit the CONTENT block in the script to change words, groups and clues.</footer>
 
 <script>
 /* ===== LEADERBOARD: paste your Firebase Realtime Database URL between the quotes ===== */
@@ -170,9 +169,9 @@ const CONNECTIONS=[
 ];
 
 const CROSSWORD={
- grid:["GRADE","O#L#V","AGILE","L#B#N","SHIFT"],
- across:{1:"Level within a pay structure",4:"Flexible way of working",5:"Block of working hours on the shop floor"},
- down:{1:"Objectives set in a performance review",2:"Excuse for a missed deadline",3:"Away day or team-building ___"}
+ grid:["TILLS","A#E#P","SHARE","K#V#E","SPEND"],
+ across:{1:"Where customers pay",4:"Employee ___ scheme, such as Sharesave",5:"What shoppers do with their cash"},
+ down:{1:"Items on a to-do list",2:"Annual ___ (time off work)",3:"Pace of a busy queue"}
 };
 /* ===================================================== */
 
@@ -495,6 +494,9 @@ const OBSCURE=[
   ["Mental health first aiders",70,["mental health first aider"]],
   ["Volunteering days",75,["volunteer leave","volunteering"]],
   ["Recognition platform",85,["peer recognition","recognition app"]],
+  ["Medical insurance",20,["health insurance","private medical","private healthcare","medical cover"]],
+  ["Colleague Connect discount",42,["colleague connect","colleague connect discounts","connect discount"]],
+  ["Store day",58,["store days","shop floor day","day in store"]],
   ["Charity matching",90,["matched giving","charity match"]]]},
  {q:"Penneys! Anything you’d find at Primark",a:[
   ["Tills",4,["till","checkout","checkouts","self checkout"]],
@@ -521,6 +523,24 @@ const OBSCURE=[
   ["Price stickers",60,["price tags","price labels"]],
   ["Roll cages",72,["stock cages","cages"]],
   ["Tannoy",78,["pa system","store announcements"]],
+  ["T-shirts",5,["t shirt","t shirts","tshirt","tshirts","tee","tees","tee shirt"]],
+  ["Dresses",8,["dress","summer dress"]],
+  ["Jeans",9,["denim","jean"]],
+  ["Socks",9,["sock","ankle socks"]],
+  ["Tops",12,["top","blouses","shirts","crop tops"]],
+  ["Leggings",13,["legging"]],
+  ["Menswear",13,["mensware","mens wear","men's clothing","mens clothing","mens clothes"]],
+  ["Womenswear",16,["womensware","womens wear","womens clothing","ladieswear","ladies wear"]],
+  ["Kidswear",17,["childrenswear","kids clothes","childrens clothing","kids clothing"]],
+  ["Underwear",19,["knickers","pants","bras","lingerie"]],
+  ["Coats",27,["coat","jackets","jacket","winter coats"]],
+  ["Activewear",29,["sportswear","gymwear","gym wear","gym clothes"]],
+  ["Babywear",26,["baby clothes","babygrows","baby grows"]],
+  ["Swimwear",33,["bikinis","swimsuits","swimming costumes","swim wear"]],
+  ["Trainers",35,["shoes","footwear","sneakers"]],
+  ["Beauty",48,["makeup","cosmetics","make up"]],
+  ["Coleen Rooney",45,["colleen rooney","coleen","colleen"]],
+  ["Dressing gowns",58,["dressing gown","robes","bathrobes"]],
   ["Cash office",88,[]]]}
 ];
 const O_SECS=30,O_ROUNDS=3;
